@@ -5,3 +5,10 @@ type Rent struct {
 	CustomerID int
 	MovieID    int
 }
+
+type RentList struct {
+	FullName        string
+	PhysicalAddress string
+	MovieName       string
+	SalutationType  string
+}
