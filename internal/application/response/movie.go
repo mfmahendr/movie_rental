@@ -1,6 +1,6 @@
 package response
 
-type MovieDetail struct {
-	ID        int    `json:"id"`
-	MovieName string `json:"movie_name"`
+type MovieName struct {
+	ID   int
+	Name string
 }
