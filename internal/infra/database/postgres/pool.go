@@ -14,11 +14,11 @@ func NewPoolConnection(ctx context.Context, cfg config.PostgresConfig) (*pgxpool
 	
 	pool, err := pgxpool.New(ctx, connStr)
 	if err != nil {
-		return nil, database.ErrDBConnect
+		return nil, fmt.Errorf("%s: %w", database.ErrDBConnect, err)
 	}
 
 	if err = pool.Ping(ctx); err != nil {
-		return nil, database.ErrDBPing
+		return nil, fmt.Errorf("%s: %w", database.ErrDBPing, err)
 	}
 
 	return pool, nil

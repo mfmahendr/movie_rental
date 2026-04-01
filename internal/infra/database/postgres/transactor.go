@@ -25,7 +25,9 @@ func (t *transactor) WithTx(ctx context.Context, fn func(ctx context.Context) er
 		return err
 	}
 
-	if err = fn(ctx); err == nil {
+	txCtx := context.WithValue(ctx, TxKey, tx)
+
+	if err = fn(txCtx); err == nil {
 		return tx.Commit(ctx)
 	}
 
@@ -37,11 +39,10 @@ func (t *transactor) WithTx(ctx context.Context, fn func(ctx context.Context) er
 	return err
 }
 
-func ExtractTx(ctx context.Context) *pgxpool.Tx {
-	tx := ctx.Value(TxKey)
-	if tx == "" {
-		return nil
-	} else{
-		return &pgxpool.Tx{}
-	}
+func ExtractTx(ctx context.Context) pgx.Tx {
+    tx, ok := ctx.Value(TxKey).(pgx.Tx)
+    if !ok {
+        return nil
+    }
+    return tx
 }

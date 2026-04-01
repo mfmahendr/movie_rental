@@ -17,9 +17,9 @@ func NewRentRepository(db *pgxpool.Pool) *RentRepository {
 	return &RentRepository{db}
 }
 
-func (r *RentRepository) RentMovie(ctx context.Context, rent entity.Rent) error {
+func (r *RentRepository) RentMovie(ctx context.Context, rent *entity.Rent) error {
 	db := getDB(ctx, r.pool)
-	_, err  := db.Exec(ctx, "INSERT INTO rent(customer_id, movie_id) VALUES(_, err)", rent.CustomerID, rent.MovieID)
+	_, err := db.Exec(ctx, "INSERT INTO rent(customer_id, movie_id) VALUES($1, $2)", rent.CustomerID, rent.MovieID)
 	if err != nil {
 		return database.ErrDBFailedRent
 	}
@@ -36,11 +36,11 @@ func (r *RentRepository) ListRentDetails(ctx context.Context, limit, offset int)
 			join salutation s on s.id = c.salutation_id
 			join rent r on r.customer_id = c.id
 			join movies m on r.movie_id = m.id
-			LIMIT $1 OFFSET $2
-			order by c.first_name`
-
+			order by c.first_name
+			LIMIT $1 OFFSET $2;`
 	rows, err := getDB(ctx, r.pool).Query(ctx, q, limit, offset)
 	if err != nil {
+		log.Println("Query Error: ", err)
 		return nil, database.ErrListRentDetail
 	}
 	defer rows.Close()
@@ -51,6 +51,7 @@ func (r *RentRepository) ListRentDetails(ctx context.Context, limit, offset int)
 		if err := rows.Scan(&rentDetail.FullName, &rentDetail.PhysicalAddress, &rentDetail.MovieName, &rentDetail.SalutationType); err != nil {
 			log.Println("Query Error: ", err)
 		}
+		rentList = append(rentList, rentDetail)
 	}
 
 	if len(rentList) == 0 {
