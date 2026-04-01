@@ -7,6 +7,6 @@ import (
 )
 
 type RentRepository interface {
-	RentMovie(ctx context.Context, newRent entity.Rent) error
+	RentMovie(ctx context.Context, newRent *entity.Rent) error
 	ListRentDetails(ctx context.Context, limit, offset int) ([]entity.RentList, error)
 }
