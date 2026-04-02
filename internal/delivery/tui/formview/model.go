@@ -1,41 +1,58 @@
 package formview
 
 import (
-	"charm.land/bubbles/list"
+	"charm.land/bubbles/v2/list"
 	"github.com/mfmahendr/movie_rental/internal/application"
-	"github.com/mfmahendr/movie_rental/internal/application/response"
+	"github.com/mfmahendr/movie_rental/internal/delivery/tui"
 )
 
-var (
-	defaultWidth = 60
-)
+type StartupDataMsg struct {
+	Customers []item
+	Movies    []item
+}
+
+type ErrorMsg error
 
 type Model struct {
 	rentUsecase application.RentUsecase
-	customers list.Model
-	movies list.Model
-	styles  styles
+	customerUsecase application.CustomerUsecase
+	movieUsecase application.MovieUsecase
+
+	customerList list.Model
+	movieList    list.Model
 
 	customerID int
-	movieID int
+	movieID    int
+	step       int // 0: Customer, 1: Movie
 
-	step int
+	isLoading bool
+	err       error
+	styles    tui.Styles
 }
 
-func NewModel(r application.RentUsecase) Model {
-	listHeight := 20
-	customerList:= list.New([]list.Item{}, itemDelegate{}, defaultWidth, listHeight)
-	movieList:= list.New([]list.Item{}, itemDelegate{}, defaultWidth, listHeight)
+func NewModel(r application.RentUsecase, c application.CustomerUsecase, m application.MovieUsecase) Model {
+    mStyles := tui.DefaultStyles()
+	delegate := itemDelegate{styles: &mStyles}
 
-	m := Model{customers: customerList, movies: movieList}
-	m.updateStyles(true)
+	customerList := list.New([]list.Item{}, delegate, 20, 10)
+	movieList := list.New([]list.Item{}, delegate, 20, 10)
+	customerList.Title = "Select Customer"
+    movieList.Title = "Select Movie"
+	customerList.SetShowPagination(true)
+	movieList.SetShowPagination(true)
 
-	return Model{
-		rentUsecase: r,
-		customers: make([]response.CustomerName, 0, 1),
-		movies: make([]response.MovieName, 0, 1),
-		customerID: -1,
-		movieID: -1,
-		step: 0,
-	}
+    model := Model{
+		rentUsecase:     r,
+        customerUsecase: c,
+        movieUsecase:    m,
+        customerList:    customerList,
+        movieList:       movieList,
+        customerID:      -1,
+        movieID:         -1,
+        step:            0,
+        isLoading:       true,
+        styles:          mStyles,
+    }
+    
+    return model
 }

@@ -3,95 +3,89 @@ package formview
 import (
 	"context"
 
-	"charm.land/lipgloss/v2"
-
-	"charm.land/bubbles/v2/table"
+	"charm.land/bubbles/v2/list"
 	tea "charm.land/bubbletea/v2"
 	"github.com/mfmahendr/movie_rental/internal/application/request"
+	"github.com/mfmahendr/movie_rental/internal/delivery/tui"
 )
 
 func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	var cmds []tea.Cmd
+
 	switch msg := msg.(type) {
+	case StartupDataMsg:
+		m.isLoading = false
+
+		cItems := make([]list.Item, len(msg.Customers))
+		for i, v := range msg.Customers {
+			cItems[i] = v
+		}
+		cmds = append(cmds, m.customerList.SetItems(cItems))
+
+		mItems := make([]list.Item, len(msg.Movies))
+		for i, v := range msg.Movies {
+			mItems[i] = v
+		}
+		cmds = append(cmds, m.movieList.SetItems(mItems))
 	case tea.WindowSizeMsg:
-		m.customers.SetWidth(msg.Width)
-		m.movies.SetWidth(msg.Width)
+		frameWidth, frameHeight := m.styles.BaseBorder.GetFrameSize()
+		m.customerList.SetSize(msg.Width-frameWidth, msg.Height-frameHeight)
+		m.movieList.SetSize(msg.Width-frameWidth, msg.Height-frameHeight)
 		return m, nil
+	case ErrorMsg:
+		m.err = msg
+		m.isLoading = false
 
 	case tea.KeyPressMsg:
-		switch keypress := msg.String(); keypress {
-		case "q", "ctrl+c":
-			return m, tea.Quit
-
+		switch msg.String() {
 		case "enter":
 			if m.step == 0 {
-				i, ok := m.customers.SelectedItem().(item)
-				if ok {
+				if i, ok := m.customerList.SelectedItem().(item); ok {
 					m.customerID = i.ID
+					m.step = 1
 				}
-				return m, nil
 			} else {
-				i, ok := m.movies.SelectedItem().(item)
-				if ok {
+				if i, ok := m.movieList.SelectedItem().(item); ok {
 					m.movieID = i.ID
-				}
-				
+					req := request.RentMovieRequest{
+						CustomerID: m.customerID,
+						MovieID:    m.movieID,
+					}
+					err := m.rentUsecase.RentMovie(context.Background(), req)
+					if err != nil {
+						m.err = err
+						m.isLoading = false
+					} else {
+						return m, func() tea.Msg {
+							return tui.GoToListViewMsg{}
+						}
+					}
 
-				return m, tea.Quit
+				}
+			}
+		case "esc":
+			if m.step == 1 {
+				m.step = 0
+			}
+		case "b", "backspace":
+			if m.customerList.FilterState() == list.Filtering || m.movieList.FilterState() == list.Filtering {
+				break
+			}
+			return m, func() tea.Msg {
+				return tui.GoToWelcomeMsg{}
 			}
 		}
 	}
 
-	var cmd tea.Cmd
-	m.customers, cmd = m.customers.Update(msg)
-	m.customers, cmd = m.customers.Update(msg)
-	m.movies, cmd = m.movies.Update(msg)
-	return m, cmd
-}
-
-func (m *Model) updateItemProperties() error {
-	res, err := m.rentUsecase.ListRentDetails(context.Background(), pagination)
-	if err != nil {
-		return err
+	if m.step == 0 {
+		var listCmd tea.Cmd
+		m.customerList, listCmd = m.customerList.Update(msg)
+		cmds = append(cmds, listCmd)
+	} else {
+		var listCmd tea.Cmd
+		m.movieList, listCmd = m.movieList.Update(msg)
+		cmds = append(cmds, listCmd)
 	}
 
-	m.items = res
-	return nil
-}
-
-func (m *Model) updateAndGetRows() []table.Row {
-	rows := make([]table.Row, 0, 1)
-	for _, item := range m.items {
-		rows = append(rows, table.Row{item.FullName, item.PhysicalAddress, item.Movie, item.Salutation})
-	}
-	return rows
-}
-
-func updateTable(rows []table.Row) table.Model {
-	columns := []table.Column{
-		{Title: "Full Name", Width: 15},
-		{Title: "Physical Address", Width: 15},
-		{Title: "Movie", Width: 25},
-		{Title: "Salutation", Width: 10},
-	}
-
-	t := table.New(
-		table.WithColumns(columns),
-		table.WithRows(rows),
-		table.WithFocused(true),
-		table.WithHeight(14),
-		table.WithWidth(65),
-	)
-
-	s := table.DefaultStyles()
-	s.Header = s.Header.
-		BorderStyle(lipgloss.NormalBorder()).
-		BorderForeground(lipgloss.Color("240")).
-		BorderBottom(true).
-		Bold(false)
-	s.Selected = s.Selected.
-		Foreground(lipgloss.Color("229")).
-		Background(lipgloss.Color("57")).
-		Bold(false)
-	t.SetStyles(s)
-	return t
+	return m, tea.Batch(cmds...)
 }
