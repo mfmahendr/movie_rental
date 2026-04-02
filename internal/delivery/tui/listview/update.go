@@ -1,18 +1,19 @@
 package listview
 
 import (
-	"context"
-
 	"charm.land/lipgloss/v2"
+	"github.com/mfmahendr/movie_rental/internal/delivery/tui"
 
+	"charm.land/bubbles/v2/key"
 	"charm.land/bubbles/v2/table"
 	tea "charm.land/bubbletea/v2"
-	"github.com/mfmahendr/movie_rental/internal/application/request"
 )
 
 func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
-	var cmd tea.Cmd
 	switch msg := msg.(type) {
+	case []table.Row:
+		m.table.SetRows(msg)
+		return m, nil
 	case tea.KeyPressMsg:
 		switch msg.String() {
 		case "esc":
@@ -21,42 +22,25 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			} else {
 				m.table.Focus()
 			}
-		case "down":
-			m.page++
-			m.updateItemProperties()
-		case "up":
-			m.page--
-			if m.page < 1 {
-				m.page = 1
+		case "b", "backspace":
+			return m, func() tea.Msg {
+				return tui.GoToWelcomeMsg{}
 			}
-			m.updateItemProperties()
+		case "right", "l":
+			m.page++
+			return m, m.FetchDataCmd()
+		case "left", "h":
+			if m.page > 1 {
+				m.page--
+			}
+			return m, m.FetchDataCmd()
 		case "q", "ctrl+c":
 			return m, tea.Quit
 		}
 	}
-	rows := m.updateAndGetRows()
-	m.table = updateTable(rows)
+	var cmd tea.Cmd
 	m.table, cmd = m.table.Update(msg)
 	return m, cmd
-}
-
-func (m *Model) updateItemProperties() error {
-	pagination := &request.PaginationInput{Page: m.page, Size: m.size}
-	res, err := m.rentUsecase.ListRentDetails(context.Background(), pagination)
-	if err != nil {
-		return err
-	}
-
-	m.items = res
-	return nil
-}
-
-func (m *Model) updateAndGetRows() []table.Row {
-	rows := make([]table.Row, 0, 1)
-	for _, item := range m.items {
-		rows = append(rows, table.Row{item.FullName, item.PhysicalAddress, item.Movie, item.Salutation})
-	}
-	return rows
 }
 
 func updateTable(rows []table.Row) table.Model {
@@ -73,6 +57,15 @@ func updateTable(rows []table.Row) table.Model {
 		table.WithFocused(true),
 		table.WithHeight(14),
 		table.WithWidth(65),
+	)
+
+	t.KeyMap.PageUp = key.NewBinding(
+		key.WithKeys("right", "l"),
+		key.WithHelp("->/l", "next page"),
+	)
+	t.KeyMap.PageDown = key.NewBinding(
+		key.WithKeys("left", "h"),
+		key.WithHelp("<-/h", "previous page"),
 	)
 
 	s := table.DefaultStyles()

@@ -4,6 +4,7 @@ import (
 	"charm.land/bubbles/v2/table"
 	"github.com/mfmahendr/movie_rental/internal/application"
 	"github.com/mfmahendr/movie_rental/internal/application/response"
+	"github.com/mfmahendr/movie_rental/internal/delivery/tui"
 )
 
 type Model struct {
@@ -12,6 +13,7 @@ type Model struct {
 	table       table.Model
 	page        int
 	size        int
+	style       tui.Styles
 }
 
 func NewModel(r application.RentUsecase) Model {
