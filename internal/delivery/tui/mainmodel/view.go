@@ -37,12 +37,22 @@ var keys = keyMap{
 		key.WithHelp("?", "toggle help"),
 	),
 	Quit: key.NewBinding(
-		key.WithKeys("q", "esc", "ctrl+c"),
+		key.WithKeys("q", "ctrl+c"),
 		key.WithHelp("q", "quit"),
 	),
 }
 
+
 func (m model) View() tea.View {
-	welcomeMessage := welcomeStyle.Render("Welcome to Car Rental App!")
-	return tea.NewView(welcomeMessage)
+    var title, content string
+    switch m.state {
+    case welcomeView:
+        title = m.style.Title.Render("Welcome to Movie Rental App!")
+		content = m.style.FocusedText.Render("This is a simple TUI application for a movie rental staff to manage rentals.")
+    case listView:
+        return m.listViewModel.View()
+    case formView:
+        return m.formViewModel.View()
+    }
+    return tea.NewView(title + "\n" + content + "\n\n" + m.help.View(m.keys))
 }
