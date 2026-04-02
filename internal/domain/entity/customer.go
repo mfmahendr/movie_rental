@@ -7,3 +7,8 @@ type Customer struct {
 	LastName        string
 	PhysicalAddress string
 }
+
+type CustomerSimple struct {
+    ID       int
+    FullName string
+}

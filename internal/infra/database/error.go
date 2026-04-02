@@ -10,4 +10,5 @@ var (
 	ErrRentedMovieNotFound = errors.New("no rented movie found")
 	ErrNotFound = errors.New("resource no found")
 	ErrDBFailedRent = errors.New("failed to rent movie")
+	ErrDBFailedQuery = errors.New("failed to execute query")
 )
