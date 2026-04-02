@@ -1,3 +1,3 @@
 # Movie Rental
 
-![TUI App](tui.gif)
+![TUI App](./docs/tui.gif)
